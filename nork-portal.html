@@ -1044,7 +1044,7 @@ function vTeam(){
       <div class="row"><button class="btn out" data-act="refresh">${ic('refresh')} ${L('Refresh','Actualizar')}</button><button class="btn pri" data-act="copyref">${ic('link')} ${L('Copy my client invite link','Copiar mi enlace para clientes')}</button></div></div>
     <div class="stats"><div class="card stat"><b>${clients.length}</b><span>${L('Clients','Clientes')}</span></div><div class="card stat"><b>${apps.filter(a=>a.stage<7).length}</b><span>${L('Active loan files','Expedientes activos')}</span></div><div class="card stat"><b>${apps.filter(a=>reqKeysFor(a).some(k=>!appHave(a).includes(k))).length}</b><span>${L('Files missing documents','Expedientes con documentos pendientes')}</span></div><div class="card stat"><b>${isTeam?openPay:money(vol)}</b><span>${isTeam?L('Open payoff requests','Solicitudes de pago total abiertas'):L('Est. loan volume','Volumen estimado')}</span></div></div>
     <div class="tabbar">${tabs.map(t=>`<button class="${tab===t?'on':''}" data-tab="${t}">${tabLabel[t][0]} (${tabLabel[t][1]})${t==='people'&&pendingRealtors?` <span class="pill warn">${pendingRealtors}</span>`:''}</button>`).join('')}</div>
-    ${tab==='clients'?`<div class="row" style="margin-bottom:12px">${search}</div>
+    ${tab==='clients'?`<div class="row" style="margin-bottom:12px">${search}<button class="btn pri" data-act="newclient">${ic('plus')} ${L('New client','Nuevo cliente')}</button></div>
       ${clist.length?`<div class="tbl-wrap"><table><thead><tr><th>${L('Client','Cliente')}</th><th>${L('Phone','Teléfono')}</th><th>${L('Loan files','Expedientes')}</th>${isTeam?`<th>${L('Assigned to','Asignado a')}</th><th>${L('Allows help','Permite ayuda')}</th>`:''}<th>${L('Joined','Registro')}</th><th></th></tr></thead><tbody>
       ${clist.map(p=>{ const n=apps.filter(a=>a.borrowerId===p.id).length; return `<tr><td><b>${esc(nm(p))}</b><div class="small muted">${esc(p.email)}</div></td><td>${esc(p.phone||'—')}</td><td>${n?`<span class="pill neu">${n}</span>`:'—'}</td>${isTeam?`<td>${sel('assign',p.id,p.assigned_to||'',[['',L('— Unassigned —','— Sin asignar —')]].concat(helpers.map(h=>[h.id, nm(h)+(h.role==='realtor'?' · Realtor':' · Nork')])))}</td><td>${p.helper_consent?`<span class="pill ok">${L('Yes','Sí')}</span>`:`<span class="pill neu">${L('Not yet','Aún no')}</span>`}</td>`:''}<td>${esc((p.created_at||'').slice(0,10))}</td><td><button class="btn pri sm" data-help="${p.id}">${ic('users')} ${L('Open client portal','Abrir portal del cliente')}</button></td></tr>`; }).join('')}
       </tbody></table></div>`:`<div class="card empty"><div class="ico">${ic('users')}</div><b>${L('No clients yet','Aún no hay clientes')}</b><p class="muted small" style="margin-top:4px;max-width:52ch;margin-inline:auto">${isTeam?L('Clients appear here as soon as they create an account.','Los clientes aparecen aquí en cuanto crean su cuenta.'):L('Send your invite link. Clients who sign up with it and allow help appear here. The Nork team can also assign clients to you.','Envía tu enlace. Los clientes que se registren con él y permitan ayuda aparecerán aquí. El equipo Nork también puede asignarte clientes.')}</p></div>`}
@@ -1062,7 +1062,25 @@ function vTeam(){
   </div>`;
 }
 
+function vNewClient(){
+  return `<div class="scrim" data-act="closemodal"><div class="modal" role="dialog" aria-modal="true" style="max-width:560px" onclick="event.stopPropagation()">
+    <header><div><h3 style="font-size:19px">${L('Add a new client','Agregar un cliente nuevo')}</h3><div class="small muted">${L('We create the client’s account and assign it to you. Then you can fill in their file and upload their documents.','Creamos la cuenta del cliente y te la asignamos. Luego puedes completar su expediente y subir sus documentos.')}</div></div><button class="linkbtn" data-act="closemodal" aria-label="${L('Close','Cerrar')}">${ic('x')}</button></header>
+    <form class="mb" data-form="newclient" novalidate>
+      <div class="grid2">
+        <div class="fld"><label for="nc_first">${L('First name','Nombre')} <span class="req">*</span></label><input id="nc_first" autocomplete="off"></div>
+        <div class="fld"><label for="nc_last">${L('Last name','Apellido')} <span class="req">*</span></label><input id="nc_last" autocomplete="off"></div>
+        <div class="fld"><label for="nc_email">${L('Client’s email','Email del cliente')} <span class="req">*</span></label><input id="nc_email" type="email" autocomplete="off"></div>
+        <div class="fld"><label for="nc_phone">${L('Mobile phone','Celular')}</label><input id="nc_phone" type="tel" autocomplete="off" placeholder="(555) 123-4567"></div>
+        <div class="fld"><label for="nc_lang">${L('Client’s language','Idioma del cliente')}</label><select id="nc_lang"><option value="es">Español</option><option value="en">English</option></select></div>
+      </div>
+      <label class="chk small"><input type="checkbox" id="nc_ok"> <span>${L('The client agreed that Nork Group and their realtor may see their information and documents and help complete their loan file.','El cliente aceptó que Nork Group y su realtor vean su información y documentos y le ayuden a completar su expediente.')}</span></label>
+      <div class="note info small">${ic('mail')}<div>${L('The client receives an email with a link to sign in. They can also sign in any time with “Sign in with a one-time code”.','El cliente recibe un email con un enlace para ingresar. También puede ingresar cuando quiera con “Ingresar con un código de un solo uso”.')}</div></div>
+      ${U.err?`<p class="err">${U.err}</p>`:''}
+      <div class="row" style="justify-content:flex-end"><button type="button" class="btn out" data-act="closemodal">${L('Cancel','Cancelar')}</button><button class="btn pri" type="submit">${ic('users')} ${L('Create & open client portal','Crear y abrir portal del cliente')}</button></div>
+    </form></div></div>`;
+}
 function vModal(){
+  if(U.modal==='newclient') return vNewClient();
   const a = allApps().find(x=>x.id===U.modal); if(!a) return '';
   const isTeam = S.role==='team'; const helper = isHelper(); const req=reqKeysFor(a); const h=appHave(a); const got=req.filter(k=>h.includes(k)).length;
   return `<div class="scrim" data-act="closemodal"><div class="modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
@@ -1371,7 +1389,8 @@ document.addEventListener('click', async e => {
     try{ if(!S.entity.id) await saveEntity(true);
       const r=await must(sb.from('entity_members').insert({entity_id:S.entity.id, full_name:n, email:document.getElementById('m_email').value.trim()||null, ownership_pct:num(p), member_role:document.getElementById('m_role').value}).select().single());
       S.entity.members.push({id:r.id, name:r.full_name, email:r.email||'', pct:r.ownership_pct, role:r.member_role||''}); render(); }catch(err){ fail(err); } return; }
-  if(a==='closemodal'){ U.modal=null; return render(); }
+  if(a==='closemodal'){ U.modal=null; U.err=''; return render(); }
+  if(a==='newclient'){ U.modal='newclient'; U.err=''; render(); const f=document.getElementById('nc_first'); if(f) f.focus(); return; }
   if(a==='copyref'){ return copyText(SITE+'?ref='+encodeURIComponent(S.email), L('Invite link copied','Enlace copiado')); }
   if(a==='exithelp'){ S.helping=null; U.view='loading'; render(); await reload(); return go(home()); }
   if(a==='allowhelp'||a==='denyhelp'){ try{ await must(sb.from('profiles').update({helper_consent:a==='allowhelp'}).eq('id',S.uid)); S.consent=(a==='allowhelp'); render(); toast(a==='allowhelp'?L('Thanks — your Nork team and realtor can now help with your file.','Gracias: tu equipo Nork y tu realtor ya pueden ayudarte.'):L('Help turned off.','Ayuda desactivada.')); }catch(err){ fail(err); } return; }
@@ -1441,6 +1460,26 @@ document.addEventListener('submit', async e => {
         data:{role, first_name:p.first, last_name:p.last, phone:p.phone, brokerage:p.brokerage||null, license_number:p.license||null, lang:S.lang, ref:S.ref||null, consent: role==='borrower' && !!(document.getElementById('helpok')||{}).checked ? 'true' : 'false'}}}));
       if(!data.session){ S.email=email; return go('checkemail'); }
       return;
+    }
+    if(f==='newclient'){
+      const v=id=>(document.getElementById(id).value||'').trim();
+      const first=v('nc_first'), last=v('nc_last'), email=v('nc_email').toLowerCase(), phone=v('nc_phone'), lang=v('nc_lang')||'es';
+      if(!first||!last||!/.+@.+\..+/.test(email)){ U.err=L('Enter the client’s first name, last name and email.','Escribe el nombre, apellido y email del cliente.'); return render(); }
+      if(!document.getElementById('nc_ok').checked){ U.err=L('Check the box to confirm the client agreed to receive help.','Marca la casilla para confirmar que el cliente aceptó la ayuda.'); return render(); }
+      if(email===(S.email||'').toLowerCase()){ U.err=L('Use the client’s email, not yours.','Usa el email del cliente, no el tuyo.'); return render(); }
+      toast(L('Creating client…','Creando cliente…'));
+      const tmp = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession:false, autoRefreshToken:false, detectSessionInUrl:false, storageKey:'nork-new-client' } });
+      await must(tmp.auth.signInWithOtp({ email, options:{ shouldCreateUser:true, emailRedirectTo:SITE,
+        data:{ role:'borrower', first_name:first, last_name:last, phone:phone||null, lang, ref:S.email, consent:'true' } } }));
+      let row=null;
+      for(let i=0;i<5 && !row;i++){ const r=await sb.from('profiles').select('*').eq('email',email).maybeSingle(); row=r.data; if(!row) await new Promise(res=>setTimeout(res,600)); }
+      if(!row){ U.modal=null; U.err=''; await reload(); return toast(L('Client created. They will appear in your list once they allow help.','Cliente creado. Aparecerá en tu lista cuando permita la ayuda.')); }
+      if(row.role!=='borrower'){ U.err=L('That email belongs to a realtor or Nork team account.','Ese email pertenece a una cuenta de realtor o del equipo Nork.'); return render(); }
+      const pu={}; if(!row.first_name) pu.first_name=first; if(!row.last_name) pu.last_name=last; if(!row.phone&&phone) pu.phone=phone;
+      if(Object.keys(pu).length) await sb.from('profiles').update(pu).eq('id',row.id);
+      S.helping={id:row.id, name:(((row.first_name||first)+' '+(row.last_name||last)).trim())};
+      U.modal=null; U.err=''; U.view='loading'; render(); await reload(); go('dash');
+      return toast(L('Client ready — you are now completing their file.','Cliente listo: ahora estás completando su expediente.'));
     }
     if(f==='newpw'){
       const a=document.getElementById('np1').value, b=document.getElementById('np2').value;
